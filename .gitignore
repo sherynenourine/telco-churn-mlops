@@ -3,3 +3,4 @@
 mlruns/
 mlflow.db*
 mlartifacts/
+reports/roc_curve.png
