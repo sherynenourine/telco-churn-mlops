@@ -3,14 +3,14 @@ stages:
   prepare:
     cmd: python src/prepare.py
     deps:
-    - path: data/raw/telco_churn.csv
+    - path: data/raw/bank-full.csv
       hash: md5
-      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
-      size: 977501
+      md5: e6b0ca77f3f200ec5428e04dd104da53
+      size: 4610348
     - path: src/prepare.py
       hash: md5
-      md5: 2a491281372d463c75c1ac215c363f4c
-      size: 1355
+      md5: d1a4f8f07d0af7ac97a6be70c20d2b8d
+      size: 1160
     params:
       params.yaml:
         prepare.random_state: 42
@@ -18,51 +18,51 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: 669693dc7a2cdc33aac62f006209abaa.dir
-      size: 885764
+      md5: d913060976fd1001ec1df8e82166a7d5.dir
+      size: 3484852
       nfiles: 2
   train:
     cmd: python src/train.py
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: 1877d5d15e68216227c9cec79cbdc8a8
-      size: 708235
+      md5: 7d6a58d4def17d212976c10ec26d57af
+      size: 2787679
     - path: src/train.py
       hash: md5
-      md5: 70c4da84bcb398a6cadbb6670245bfd3
-      size: 1697
+      md5: cad17a79d405d7c0d055bd2209404a54
+      size: 1689
     params:
       params.yaml:
         train.max_depth: 8
-        train.n_estimators: 600
+        train.n_estimators: 400
         train.random_state: 42
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: 62319a981346200a24f084c911dc387b
-      size: 23388891
+      md5: b4471a0473cede93f56afbb1add136d2
+      size: 13656251
   evaluate:
     cmd: python src/evaluate.py
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: fca03201454228b89a81d80b287b2e4a
-      size: 177529
+      md5: a27418522ae289f78484eee9d4d0afaf
+      size: 697173
     - path: models/model.pkl
       hash: md5
-      md5: 62319a981346200a24f084c911dc387b
-      size: 23388891
+      md5: b4471a0473cede93f56afbb1add136d2
+      size: 13656251
     - path: src/evaluate.py
       hash: md5
-      md5: 9856ef479a93207d8870027689dae481
-      size: 1304
+      md5: 7010ecf6c057b3e144c55001c7ce8cbc
+      size: 1296
     outs:
     - path: metrics.json
       hash: md5
-      md5: 905aea9a6970ef33c8eded3a904c89fa
-      size: 61
+      md5: c904e2ad27ca713da32abc1f9ca9af2f
+      size: 62
     - path: reports/confusion_matrix.png
       hash: md5
-      md5: 09bb948a1730517bdb7349f911787dd9
-      size: 18130
+      md5: 264519359edd22408e29c851b3ef018b
+      size: 16405

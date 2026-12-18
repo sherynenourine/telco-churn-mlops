@@ -29,8 +29,8 @@ REPORTS = ROOT / "reports"
 
 def main() -> None:
     df = pd.read_csv(TEST)
-    X = df.drop(columns=["Churn"])
-    y = df["Churn"]
+    X = df.drop(columns=["y"])
+    y = df["y"]
 
     model = joblib.load(MODEL)
     pred = model.predict(X)

@@ -4,3 +4,4 @@ mlruns/
 mlflow.db*
 mlartifacts/
 reports/roc_curve.png
+.DS_Store
