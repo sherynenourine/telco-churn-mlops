@@ -35,13 +35,13 @@ stages:
     params:
       params.yaml:
         train.max_depth: 8
-        train.n_estimators: 600
+        train.n_estimators: 200
         train.random_state: 42
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: 9a68c47c1cb48b51c9c6c6a72d10bcb7
-      size: 20480955
+      md5: 74d99ea4ce6e7c36746abd14761c56a1
+      size: 6806011
   evaluate:
     cmd: python src/evaluate.py
     deps:
@@ -51,8 +51,8 @@ stages:
       size: 697173
     - path: models/model.pkl
       hash: md5
-      md5: 9a68c47c1cb48b51c9c6c6a72d10bcb7
-      size: 20480955
+      md5: 74d99ea4ce6e7c36746abd14761c56a1
+      size: 6806011
     - path: src/evaluate.py
       hash: md5
       md5: 7010ecf6c057b3e144c55001c7ce8cbc
@@ -60,9 +60,9 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: 287fa956c59f7c26f3419536157cd6dd
+      md5: 35c34e6cc58c0e32daa186ddb88ccdf9
       size: 62
     - path: reports/confusion_matrix.png
       hash: md5
-      md5: efd37027e17b7a40805b46005cc51793
-      size: 16852
+      md5: b567e3debb8d09f97f8a1bf2c61f3c79
+      size: 16126
