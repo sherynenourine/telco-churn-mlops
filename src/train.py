@@ -27,8 +27,8 @@ def load_params() -> dict:
 def main() -> None:
     params = load_params()
     df = pd.read_csv(TRAIN)
-    X = df.drop(columns=["Churn"])
-    y = df["Churn"]
+    X = df.drop(columns=["y"])
+    y = df["y"]
 
     numeric = X.select_dtypes(include="number").columns.tolist()
     categorical = X.select_dtypes(exclude="number").columns.tolist()

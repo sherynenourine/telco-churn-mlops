@@ -1,5 +1,5 @@
 """
-Entraîne le modèle Telco et trace l'expérience dans MLflow.
+Entraîne le modèle Bank Marketing et trace l'expérience dans MLflow.
 """
 
 import os
@@ -34,11 +34,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 TRAIN = ROOT / "data" / "processed" / "train.csv"
 TEST = ROOT / "data" / "processed" / "test.csv"
-DVC_FILE = ROOT / "data" / "raw" / "telco_churn.csv.dvc"
+DVC_FILE = ROOT / "data" / "raw" / "bank-full.csv.dvc"
 REPORTS = ROOT / "reports"
 
-EXPERIMENT = "churn-classification"
-REGISTERED_MODEL = "churn-model"
+EXPERIMENT = "bank-marketing-classification"
+REGISTERED_MODEL = "bank-marketing-model"
 ALIAS = "staging"
 
 
@@ -109,11 +109,11 @@ def main() -> None:
     train = pd.read_csv(TRAIN)
     test = pd.read_csv(TEST)
 
-    X_train = train.drop(columns=["Churn"])
-    y_train = train["Churn"]
+    X_train = train.drop(columns=["y"])
+    y_train = train["y"]
 
-    X_test = test.drop(columns=["Churn"])
-    y_test = test["Churn"]
+    X_test = test.drop(columns=["y"])
+    y_test = test["y"]
 
     # Entraînement du modèle
     model = build_model(params, X_train)
@@ -182,7 +182,7 @@ def main() -> None:
 
         mlflow.set_tags(
             {
-                "dataset": "telco-churn",
+                "dataset": "bank-marketing",
                 "env": "dev",
             }
         )

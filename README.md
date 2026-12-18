@@ -1,111 +1,56 @@
-# Projet fil rouge MLOps - CODA M2
+# CODA M2 MLOps — Bank Marketing
 
-## Présentation du projet
+Avant un appel commercial, peut-on estimer la probabilité qu'un client souscrive un dépôt à terme ? La cible `y` vaut 1 pour `yes` et 0 pour `no`.
 
-L'objectif est de construire progressivement un pipeline MLOps
-permettant de prédire la résiliation des clients à partir du
-dataset Telco Customer Churn.
+Source — [Bank Marketing, Moro, Rita et Cortez, UCI](https://doi.org/10.24432/C5K306), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). On utilise les 45 211 lignes de `bank-full.csv`. Les anciennes captures dans `docs/telco/` concernent uniquement Telco.
 
-## Jour 1 - Versionnement et reproductibilité avec DVC
+## Jour 1 — Reproduire le pipeline DVC
 
-### Dataset
-
-- Source : Telco Customer Churn (Kaggle)
-- 7 043 clients et 21 colonnes
-- Variable cible : Churn
-- Entraînement : 5 634 observations
-- Test : 1 409 observations
-
-### Travail réalisé
-
-- Initialisation du dépôt Git et de DVC.
-- Configuration d'un remote local dans /tmp/dvc-storage.
-- Versionnement du dataset et du premier modèle.
-- Création du pipeline DVC : prepare, train et evaluate.
-- Entraînement d'un Random Forest.
-- Test de reproductibilité en passant de 200 à 400 arbres.
-
-### Installation
+Depuis la racine du dépôt, sous macOS ou Linux avec Python 3.13 et Bash ou Zsh, créer l'environnement si nécessaire.
 
 ```bash
+git switch bank-marketing
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-Environnement utilisé : Python 3.13.2 et DVC 3.67.1.
-
-### Reproduction du pipeline
-
-Sur la machine d'origine :
+Le stockage DVC configuré dans `.dvc/config` est local et temporaire (`/tmp/dvc-storage`). Sur la machine qui possède déjà la copie, utiliser `dvc pull data/raw/bank-full.csv.dvc`. Sur une autre machine, télécharger la même version depuis UCI.
 
 ```bash
-dvc pull
-dvc repro
-dvc metrics show
+curl -fL 'https://archive.ics.uci.edu/static/public/222/bank+marketing.zip' -o /tmp/bank-marketing.zip
+unzip -p /tmp/bank-marketing.zip bank.zip > /tmp/bank.zip
+unzip -p /tmp/bank.zip bank-full.csv > data/raw/bank-full.csv
+dvc status data/raw/bank-full.csv.dvc
 ```
 
-Sur une autre machine, le remote local n'est pas accessible.
-Il faut récupérer le dataset depuis Kaggle ou utiliser la copie
-fournie par le professeur et la placer dans
-data/raw/telco_churn.csv avant de lancer le pipeline.
+Vérifier que DVC ne signale aucun changement du CSV avant de poursuivre. Le pointeur a été créé avec `dvc add data/raw/bank-full.csv`. Git conserve ce pointeur et DVC conserve les données. Pour sauvegarder le CSV dans le stockage local après mise en cache, utiliser `dvc push data/raw/bank-full.csv.dvc`.
 
-Source : https://www.kaggle.com/datasets/blastchar/telco-customer-churn
+```bash
+dvc repro
+dvc metrics show
+dvc status
+```
 
-### Résultats du jour 1
+1. **Préparation.** `src/prepare.py` lit le séparateur `;` et retire `duration` car la durée ne sera connue qu'après l'appel. On suppose que le jour, le mois, le canal et le rang de l'appel sont connus lors de sa planification. On garde la catégorie `unknown` et le code `pdays = -1` pour les clients sans contact lors d'une campagne précédente.
+2. **Entraînement.** La séparation stratifiée conserve environ 11,7 % de souscriptions dans chaque jeu (36 168 lignes d'entraînement et 9 043 de test). Dans `src/train.py`, le pipeline apprend les catégories sur le train avec `OneHotEncoder` et conserve les colonnes numériques. Le `RandomForestClassifier` utilise 600 arbres, une profondeur maximale de 8 et une graine de 42 selon `params.yaml`. Le modèle est écrit dans `models/model.pkl`.
+3. **Évaluation.** `src/evaluate.py` produit `metrics.json` et `reports/confusion_matrix.png`. L'accuracy mesure la proportion de réponses correctes. Le F1 combine précision et rappel pour les souscriptions. La ROC-AUC évalue le classement des clients à partir des probabilités.
 
-| Métrique | 200 arbres | 400 arbres |
-|---|---:|---:|
-| Accuracy | 0.8070 | 0.8048 |
-| F1-score | 0.5841 | 0.5750 |
-| ROC-AUC | 0.8415 | 0.8423 |
+Avec ces paramètres, le test donne une accuracy de 0,8944, un F1 de 0,2648 et une ROC-AUC de 0,7923. Prédire toujours « non » donnerait déjà 88,30 % de réponses correctes. Le F1 faible invite donc à examiner les souscriptions manquées dans la matrice de confusion.
 
-La modification du nombre d'arbres permet de montrer
-la reproductibilité du pipeline avec DVC.
+## Jour 2 — Suivre un entraînement avec MLflow
 
--
-## Jour 2 - Suivi des expériences avec MLflow
+Exécuter depuis la racine après DVC. La base SQLite locale contient les expériences et le registre.
 
-L'objectif de cette deuxième journée était de tracer les
-entraînements du modèle Random Forest et de gérer ses
-différentes versions avec MLflow.
+```bash
+source .venv/bin/activate
+export MLFLOW_TRACKING_URI=sqlite:///mlflow.db
+python src/train_mlflow.py
+mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+```
 
-### Lancement du serveur MLflow
+Dans [MLflow](http://127.0.0.1:5000), ouvrir `bank-marketing-classification`. Le script réentraîne le modèle, consigne les paramètres, le commit Git, le hash DVC et les trois métriques. Les artefacts du run incluent la matrice de confusion et la courbe ROC. Sans la variable d'environnement, le script attend un serveur MLflow sur le port 5000.
 
-Le serveur utilise une base SQLite et un stockage local
-des artefacts dans le dossier mlruns.
+Chaque exécution crée une version de `bank-marketing-model` et lui attribue `staging`. Pour comparer des candidats, modifier `train.n_estimators` dans `params.yaml`, relancer `dvc repro`, enregistrer les changements dans Git puis relancer le script MLflow. Garder la même séparation pour la comparaison.
 
-### Expériences réalisées
-
-Trois entraînements ont été réalisés en faisant varier
-le nombre d'arbres du Random Forest.
-
-| Nombre d'arbres | Accuracy | F1-score | ROC-AUC |
-|---|---|---|---|
-| 400 | 0.8048 | 0.5750 | 0.8423 |
-| 200 | 0.8070 | 0.5841 | 0.8415 |
-| 600 | 0.8070 | 0.5841 | 0.8421 |
-
-Chaque run contient les hyperparamètres, les métriques,
-le commit Git, le hash DVC du dataset, la matrice de
-confusion et la courbe ROC.
-
-### Model Registry
-
-Les trois modèles ont été enregistrés sous le nom
-churn-model.
-
-La version 2 (200 arbres) a été retenue comme champion
-car ses performances sont proches du modèle à 600 arbres,
-avec un nombre d'arbres moins important.
-
-La version 3 conserve l'alias staging.
-
-Un rollback vers la version 1 a également été simulé,
-avant de restaurer la version 2.
-
-### Limites actuelles
-
-Le stockage DVC et le serveur MLflow sont locaux.
-Le déploiement, le monitoring et les alertes seront
-traités lors des prochaines journées.
+Dans **Models**, ouvrir la version retenue après comparaison et lui attribuer manuellement l'alias `champion` dans **Aliases**. Justifier le choix par le F1, la ROC-AUC et les erreurs observées. Un nouvel entraînement déplace seulement `staging`.

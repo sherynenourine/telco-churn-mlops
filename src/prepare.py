@@ -1,6 +1,6 @@
-"""Prépare le dataset Telco Customer Churn.
+"""Prépare le dataset Bank Marketing.
 
-Entrée : data/raw/telco_churn.csv
+Entrée : data/raw/bank-full.csv
 Sorties : data/processed/train.csv, data/processed/test.csv
 """
 
@@ -11,7 +11,7 @@ import yaml
 from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw" / "telco_churn.csv"
+RAW = ROOT / "data" / "raw" / "bank-full.csv"
 OUT = ROOT / "data" / "processed"
 
 
@@ -22,22 +22,17 @@ def load_params() -> dict:
 
 def main() -> None:
     params = load_params()
-    df = pd.read_csv(RAW)
+    df = pd.read_csv(RAW, sep=";")
 
-    # Identifiant client : aucune information prédictive
-    df = df.drop(columns=["customerID"])
-
-    # TotalCharges est lu comme du texte : valeurs vides chez les nouveaux clients
-    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce").fillna(0)
-
-    # Cible binaire
-    df["Churn"] = df["Churn"].map({"No": 0, "Yes": 1})
+    # La durée de l'appel est inconnue au moment de la prédiction.
+    df = df.drop(columns=["duration"])
+    df["y"] = df["y"].map({"no": 0, "yes": 1})
 
     train, test = train_test_split(
         df,
         test_size=params["test_size"],
         random_state=params["random_state"],
-        stratify=df["Churn"],
+        stratify=df["y"],
     )
 
     OUT.mkdir(parents=True, exist_ok=True)
